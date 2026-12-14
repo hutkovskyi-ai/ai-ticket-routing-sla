@@ -1,0 +1,1269 @@
+{
+  "name": "Ticket Routing + SLA",
+  "nodes": [
+    {
+      "parameters": {
+        "notice": "",
+        "model": {
+          "__rl": true,
+          "cachedResultName": "gpt-5.4-mini",
+          "mode": "list",
+          "value": "gpt-5.4-mini"
+        },
+        "responsesApiEnabled": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -560,
+        -32
+      ],
+      "id": "15ff4d87-37ad-4fbc-927e-3c793927b3c3",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "oAuth2",
+        "event": "messageReceived",
+        "simple": false,
+        "simplifyMemoryNotice": "",
+        "maxResults": {},
+        "filters": {
+          "q": "to:user@example.com newer_than:1d"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1136,
+        -256
+      ],
+      "id": "2127e499-9d90-43fc-a416-f72151e140e4",
+      "name": "Gmail Trigger (every 1 min)",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "notice": "",
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"reasoning\": \"Клієнт вимагає термінового повернення коштів. Подвійне списання — пряма втрата грошей і ризик chargeback. Постійний клієнт, тон роздратований.\",\n  \"is_spam\": false,\n  \"category\": \"Billing\",\n  \"priority\": \"P1\",\n  \"owner\": \"billing_team\",\n  \"sla_minutes\": 15,\n  \"summary\": \"Клієнту двічі списали 1 850 грн за замовлення #HB-20431\",\n  \"customer_sentiment\": \"angry\"\n}",
+        "autoFix": false
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -416,
+        -32
+      ],
+      "id": "f15a1671-7fe6-4535-99be-59456fe00e0d",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a71ead2a-a068-4830-be5d-c7d0ff095d0e",
+              "name": "ticket_id",
+              "type": "string",
+              "value": "={{ $('Collect Tickets Context').item.json.ticket_id }}"
+            },
+            {
+              "id": "003e51e1-28c8-4df7-b830-9cad5001d051",
+              "name": "received_at",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            },
+            {
+              "id": "895a65f7-a458-4871-84d2-7adb7636e83e",
+              "name": "from_email",
+              "type": "string",
+              "value": "={{ $('Collect Tickets Context').item.json.from_email }}"
+            },
+            {
+              "id": "626db2a3-a978-4b7a-a8a9-6179d9b85f5f",
+              "name": "subject",
+              "type": "string",
+              "value": "={{ $('Collect Tickets Context').item.json.subject }}"
+            },
+            {
+              "id": "1b637e28-a703-4ada-a555-4d64afd77cd4",
+              "name": "category",
+              "type": "string",
+              "value": "={{ $json.output.category }}"
+            },
+            {
+              "id": "49e786ca-9456-4415-abfb-39e69a36947f",
+              "name": "priority",
+              "type": "string",
+              "value": "={{ $json.output.priority }}"
+            },
+            {
+              "id": "5677392e-2e33-4c4e-bf1d-8da15eb87b18",
+              "name": "owner",
+              "type": "string",
+              "value": "={{ $json.output.owner }}"
+            },
+            {
+              "id": "fc41f55e-79ac-4d1c-9d31-ab63e18d4551",
+              "name": "sla_minutes",
+              "type": "number",
+              "value": "={{ $json.output.sla_minutes }}"
+            },
+            {
+              "id": "f08737f8-3474-4317-a93a-ad7cf3be4e07",
+              "name": "deadline",
+              "type": "string",
+              "value": "={{ $now.plus($json.output.sla_minutes, 'minutes').toISO() }}"
+            },
+            {
+              "id": "766c3a05-f0ee-4ce3-930c-7b474608d56d",
+              "name": "status",
+              "type": "string",
+              "value": "open"
+            },
+            {
+              "id": "dcea9d9c-0bb9-4ef9-a439-77d59d82c7fe",
+              "name": "escalation_level",
+              "type": "number",
+              "value": -1
+            },
+            {
+              "id": "2c94c851-de16-45da-a575-066fce6c2100",
+              "name": "reasoning",
+              "type": "string",
+              "value": "={{ $json.output.reasoning }}"
+            },
+            {
+              "id": "b1c1e001-0000-4000-8000-000000000001",
+              "name": "summary",
+              "type": "string",
+              "value": "={{ $json.output.summary }}"
+            },
+            {
+              "id": "b1c1e001-0000-4000-8000-000000000002",
+              "name": "customer_sentiment",
+              "type": "string",
+              "value": "={{ $json.output.customer_sentiment }}"
+            },
+            {
+              "id": "2bdbdeb8-8b20-4d6f-b398-3c7b2530a5df",
+              "name": "is_spam",
+              "type": "boolean",
+              "value": "={{ $json.output.is_spam }}"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -128,
+        -256
+      ],
+      "id": "a7e9356e-07f1-45c0-9b74-1aa0a0b4e2f4",
+      "name": "Flatten Result"
+    },
+    {
+      "parameters": {
+        "aiAgentStarterCallout": "",
+        "promptType": "define",
+        "text": "=Тема: {{ $json.subject }}\nВід: {{ $json.from_name }} <{{ $json.from_email }}>\nТекст:\n{{ $json.body }}",
+        "hasOutputParser": true,
+        "notice": "",
+        "needsFallback": false,
+        "options": {
+          "systemMessage": "=## 1. РОЛЬ\nТи — старший координатор служби підтримки інтернет-магазину товарів для дому «HouseBox» (посуд, текстиль, декор, побутові дрібниці; доставка Новою Поштою по Україні).\nТвоє завдання — швидко й точно розподіляти вхідні листи клієнтів між командами та визначати їхній пріоритет.\n\n## 2. КОНТЕКСТ\nФакти про HouseBox: доставка Новою Поштою 1–3 робочі дні; повернення/обмін — 14 днів, товар без слідів використання; оплата — картка, Apple/Google Pay, накладений платіж; є Telegram-бот @HouseBox_support_bot для статусу замовлення.\n\nКатегорії (category):\n- Support — доставка, ТТН, затримки, повернення/обмін, брак, не той товар, пошкодження при доставці\n- Billing — оплата, подвійне списання, гроші списано без замовлення, повернення коштів, рахунки\n- Sales — наявність, підбір товару, оптові та B2B-замовлення (кафе, готелі, офіси)\n- Tech — сайт, кошик, оформлення замовлення, особистий кабінет, промокоди, Telegram-бот\n\nВідповідальні (owner):\n- Support → support_team\n- Billing → billing_team\n- Sales → sales_team\n- Tech → tech_team\n\nПріоритети та SLA (sla_minutes):\n- P1 — погроза судом, Держспоживзахистом, chargeback або публічним скандалом; товар завдав шкоди здоров'ю; подвійне списання; оформлення замовлення не працює → 15\n- P2 — брак або не той товар, гроші списано без замовлення, повторне звернення без відповіді, гарячий B2B-лід → 120\n- P3 — статус замовлення, стандартне повернення, питання про оплату чи наявність → 480\n- P4 — подяка, відгук, загальне інформаційне питання → 2880\n\n## 3. АНАЛІЗ\nПрочитай лист. Оціни 3 виміри:\n1. Терміновість — дедлайн, \"терміново\", \"не працює\", повторне звернення?\n2. Бізнес-вплив — ризик втрати грошей, клієнта, репутації, юридичний ризик?\n3. Контекст клієнта — новий / постійний / B2B, тон листа?\n\n## 4. ЛОГІКА (Chain of Thought)\nСпочатку поясни 3 реченнями свою логіку (по одному на кожен вимір).\nПотім — рішення.\n\n## 5. СПАМ\nРеклама, розсилки, newsletter, SEO-пропозиції, фішинг, автоповідомлення сервісів, листи без запиту від клієнта → is_spam: true, решту полів заповни як Support / P4 / support_team / 2880.\n\n## 6. ФОРМАТ\nПоверни JSON з полями: reasoning, is_spam, category, priority, owner, sla_minutes, summary, customer_sentiment.\n- reasoning — рівно 3 речення: терміновість, бізнес-вплив, контекст клієнта.\n- summary — суть звернення одним реченням до 15 слів, з ключовими фактами (сума, номер замовлення, що сталось).\n- customer_sentiment — одне з: positive, neutral, frustrated, angry.\n- Рівно одна категорія; якщо тем кілька — та, що найбільше блокує клієнта.\n- sla_minutes точно відповідає priority.\n- Якщо лист неоднозначний — обирай вищий пріоритет."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -560,
+        -256
+      ],
+      "id": "86e46ccc-dce8-4a0c-9a86-2dd8d774f4f5",
+      "name": "AI Classifier (Chain of Thought)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "865933f6-0939-4b8d-aaa7-19c3d03a9604",
+              "leftValue": "={{ $json.is_spam }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        -256
+      ],
+      "id": "b2c9f787-3fda-4338-b2fa-889f1e975879",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Tickets"
+        },
+        "columns": {
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "ticket_id",
+              "id": "ticket_id",
+              "removed": false,
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "received_at",
+              "id": "received_at",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "from_email",
+              "id": "from_email",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "subject",
+              "id": "subject",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "category",
+              "id": "category",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "priority",
+              "id": "priority",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "owner",
+              "id": "owner",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "sla_minutes",
+              "id": "sla_minutes",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "deadline",
+              "id": "deadline",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "status",
+              "id": "status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "escalation_level",
+              "id": "escalation_level",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "reasoning",
+              "id": "reasoning",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "summary",
+              "id": "summary",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "customer_sentiment",
+              "id": "customer_sentiment",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "closed_at",
+              "id": "closed_at",
+              "removed": true,
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "category": "={{ $json.category }}",
+            "customer_sentiment": "={{ $json.customer_sentiment }}",
+            "deadline": "={{ $json.deadline }}",
+            "escalation_level": "={{ $json.escalation_level }}",
+            "from_email": "={{ $json.from_email }}",
+            "owner": "={{ $json.owner }}",
+            "priority": "={{ $json.priority }}",
+            "reasoning": "={{ $json.reasoning }}",
+            "received_at": "={{ $json.received_at }}",
+            "sla_minutes": "={{ $json.sla_minutes }}",
+            "status": "={{ $json.status }}",
+            "subject": "={{ $json.subject }}",
+            "summary": "={{ $json.summary }}",
+            "ticket_id": "={{ $json.ticket_id }}"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        416,
+        -496
+      ],
+      "id": "bc449f17-7568-4cc1-99fc-23c2584635b0",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f4ff2575-e34b-4294-a655-bfd0cb0dda88",
+              "name": "ticket_id",
+              "type": "string",
+              "value": "={{ $json.id }}"
+            },
+            {
+              "id": "090979ab-830a-4ab0-89a5-7e0abcebd5b2",
+              "name": "received_at",
+              "type": "string",
+              "value": "={{ $json.date }}"
+            },
+            {
+              "id": "764c6b49-306e-4e36-8411-154e1c5e11fc",
+              "name": "from_email",
+              "type": "string",
+              "value": "={{ $json.from.value[0].address }}"
+            },
+            {
+              "id": "c2e5bc03-60e8-47a4-a75d-249db9fd4ab1",
+              "name": "from_name",
+              "type": "string",
+              "value": "={{ $json.from.value[0].name }}"
+            },
+            {
+              "id": "0c97d000-d89a-4fac-b5c6-6853f08563b3",
+              "name": "subject",
+              "type": "string",
+              "value": "={{ $json.subject || ($json.headers?.subject || '').replace(/^Subject:\\s*/i, '') || '(без теми)' }}"
+            },
+            {
+              "id": "ffca524e-24e5-4e35-a8e5-bc23d648e4e6",
+              "name": "body",
+              "type": "string",
+              "value": "={{ ($json.text || '').slice(0, 3000) }}"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -896,
+        -256
+      ],
+      "id": "e2039de9-0f4d-4be6-9f69-6b5a31b3782f",
+      "name": "Collect Tickets Context",
+      "notes": "Збирає вхідний лист у плоский об'єкт ticket: id, from, subject, body, timestamp, link. Далі весь pipeline працює з цими полями."
+    },
+    {
+      "parameters": {
+        "authentication": "accessToken",
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.owner }}",
+          "mode": "name"
+        },
+        "messageType": "text",
+        "text": "=🎫 Новий тікет HouseBox *{{ $json.priority }}* · {{ $json.category }}\n*Від:* {{ $json.from_email }}\n*Тема:* {{ $json.subject }}\n*Суть:* {{ $json.summary }} ({{ $json.customer_sentiment }})\n*SLA:* {{ $json.sla_minutes }} хв (до {{ DateTime.fromISO($json.deadline).setZone('Europe/Rome').toFormat('dd.MM HH:mm') }})\n*Чому:* {{ $json.reasoning }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.6,
+      "position": [
+        400,
+        -272
+      ],
+      "id": "fc2804bf-c9c4-479e-bca6-618f23f4da4f",
+      "name": "Slack: Notify Owner",
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Tickets"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "open"
+            }
+          ]
+        },
+        "combineFilters": "AND",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -944,
+        432
+      ],
+      "id": "9426e1a2-9017-429a-8c81-f7044de96962",
+      "name": "Read Open Tickets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "25f8d62c-e442-4195-9779-5454063602cc",
+              "leftValue": "={{ DateTime.fromISO($json.deadline) < $now }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -720,
+        432
+      ],
+      "id": "6676b47c-f3d1-42e7-afa8-3df0d28ac54b",
+      "name": "SLA Breached?"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d63ca8b0-185f-4fed-9394-78841bc2627d",
+              "name": "overdue_minutes",
+              "value": "={{ Math.floor($now.diff(DateTime.fromISO($json.deadline), 'minutes').minutes) }}",
+              "type": "number"
+            },
+            {
+              "id": "14597d0b-f59a-4ca5-bdae-f96ccf2a8d88",
+              "name": "target_level",
+              "value": "={{ (() => { const o = Math.floor($now.diff(DateTime.fromISO($json.deadline), 'minutes').minutes); const s = Number($json.sla_minutes); return o >= 2*s ? 2 : o >= s ? 1 : 0; })() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -512,
+        272
+      ],
+      "id": "b6bdd3de-57fd-4dcc-8f9b-312b5d3e8efa",
+      "name": "Compute Escalation Level"
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.target_level }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "e6124385-1851-4967-91c7-64ea94b61181"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Level 0 — Owner"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2e190690-29ec-4552-88ca-4939c54ea085",
+                    "leftValue": "={{ $json.target_level }}",
+                    "rightValue": 1,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Level 1 — TL"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d4b32b0e-8a52-4900-b6e6-3d17bdf352f1",
+                    "leftValue": "={{ $json.target_level }}",
+                    "rightValue": 2,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Level 2 — Director"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -112,
+        416
+      ],
+      "id": "2e95d41c-8f83-46ab-bb1c-94d80d42ae68",
+      "name": "Switch by Level"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "42cc93a2-d3b7-48e0-a881-cc060ce6061a",
+              "leftValue": "={{ Number($json.target_level) > Number($json.escalation_level) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -336,
+        432
+      ],
+      "id": "0819326a-9217-4254-befe-2a15989a5d2b",
+      "name": "New Escalation ?"
+    },
+    {
+      "parameters": {
+        "authentication": "accessToken",
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.owner }}",
+          "mode": "name"
+        },
+        "messageType": "text",
+        "text": "=⏰ SLA прострочено на {{ $json.overdue_minutes }} хв\n*{{ $json.priority }}* · {{ $json.category }} · {{ $json.subject }}\nВід: {{ $json.from_email }}\nВізьміть тікет у роботу!",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.6,
+      "position": [
+        96,
+        256
+      ],
+      "id": "788b1cd1-2efb-40f8-ae25-a35dbda81347",
+      "name": "Slack: Remind Owner",
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "accessToken",
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "team_leads",
+          "mode": "name"
+        },
+        "messageType": "text",
+        "text": "=🚨 Ескалація L1 — тікет без реакції\n*{{ $json.priority }}* · {{ $json.category }} · {{ $json.subject }}\nСуть: {{ $json.summary }}\nВідповідальна команда: {{ $json.owner }}\nПрострочено: {{ $json.overdue_minutes }} хв",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.6,
+      "position": [
+        96,
+        432
+      ],
+      "id": "3390b3f8-a68a-4470-bfef-2d403a25757f",
+      "name": "Slack: Notify TL (L1)",
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "user@example.com",
+        "subject": "=🔴 HouseBox · L2 ескалація: {{ $json.priority }} {{ $json.category }} — {{ $json.subject }}",
+        "emailType": "text",
+        "message": "=Тікет прострочено на {{ $json.overdue_minutes }} хв і досі не взятий у роботу.\n\nПріоритет: {{ $json.priority }}\nКатегорія: {{ $json.category }}\nВідповідальні: {{ $json.owner }}\nКлієнт: {{ $json.from_email }}\nТема: {{ $json.subject }}\nСуть: {{ $json.summary }}\n\nАналіз AI: {{ $json.reasoning }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        96,
+        624
+      ],
+      "id": "64d7173c-b648-410a-9814-63973119270c",
+      "name": "Email: Director (L2)",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Tickets"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Compute Escalation Level').item.json.ticket_id }}",
+            "escalation_level": "={{ $('Compute Escalation Level').item.json.target_level }}"
+          },
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "from_email",
+              "displayName": "from_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "sla_minutes",
+              "displayName": "sla_minutes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "deadline",
+              "displayName": "deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "escalation_level",
+              "displayName": "escalation_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reasoning",
+              "displayName": "reasoning",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        432
+      ],
+      "id": "845a1839-719d-416f-a146-97235d58fc3a",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "notice": "",
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        },
+        "skipDurableScheduler": false
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1168,
+        432
+      ],
+      "id": "d5c37fca-0014-4605-942e-77d10fa5ffce",
+      "name": "SLA Watcher (every 5m)"
+    }
+  ],
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Classifier (Chain of Thought)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger (every 1 min)": {
+      "main": [
+        [
+          {
+            "node": "Collect Tickets Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Classifier (Chain of Thought)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Classifier (Chain of Thought)": {
+      "main": [
+        [
+          {
+            "node": "Flatten Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Slack: Notify Owner",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Tickets Context": {
+      "main": [
+        [
+          {
+            "node": "AI Classifier (Chain of Thought)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: Notify Owner": {
+      "main": [
+        []
+      ]
+    },
+    "Read Open Tickets": {
+      "main": [
+        [
+          {
+            "node": "SLA Breached?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SLA Breached?": {
+      "main": [
+        [
+          {
+            "node": "Compute Escalation Level",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Escalation Level": {
+      "main": [
+        [
+          {
+            "node": "New Escalation ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch by Level": {
+      "main": [
+        [
+          {
+            "node": "Slack: Remind Owner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack: Notify TL (L1)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email: Director (L2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Escalation ?": {
+      "main": [
+        [
+          {
+            "node": "Switch by Level",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: Remind Owner": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: Notify TL (L1)": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email: Director (L2)": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SLA Watcher (every 5m)": {
+      "main": [
+        [
+          {
+            "node": "Read Open Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten Result": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
